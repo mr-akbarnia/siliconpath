@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SiliconPath — Interactive Processor Visualizer</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Crect x='5' y='5' width='14' height='14' rx='2.5' fill='%23090c10' stroke='%23eef2f7' stroke-width='1.6'/%3E%3Crect x='9' y='9' width='6' height='6' rx='1' fill='%232ee6d6'/%3E%3Cpath d='M9 2V5M15 2V5M9 19V22M15 19V22M2 9H5M2 15H5M19 9H22M19 15H22' stroke='%23eef2f7' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <a href="#workbench" class="skip-link visually-hidden">Skip to simulator</a>
+
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="5" y="5" width="14" height="14" rx="2.5" stroke="currentColor" stroke-width="1.6"/>
+        <rect x="9" y="9" width="6" height="6" rx="1" fill="#2ee6d6"/>
+        <path d="M9 2V5M15 2V5M9 19V22M15 19V22M2 9H5M2 15H5M19 9H22M19 15H22" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+      <span class="brand-name">SiliconPath</span>
+    </div>
+
+    <div class="arch-tabs" role="tablist" aria-label="Processor architecture">
+      <button type="button" role="tab" id="tab-cpu" aria-selected="true" aria-controls="panel-cpu" data-arch="cpu" class="arch-tab">
+        CPU
+      </button>
+      <button type="button" role="tab" id="tab-gpu" aria-selected="false" aria-controls="panel-gpu" data-arch="gpu" class="arch-tab">
+        GPU
+      </button>
+      <button type="button" role="tab" id="tab-npu" aria-selected="false" aria-controls="panel-npu" data-arch="npu" class="arch-tab">
+        NPU
+      </button>
+      <button type="button" role="tab" id="tab-tpu" aria-selected="false" aria-controls="panel-tpu" data-arch="tpu" class="arch-tab">
+        TPU
+      </button>
+    </div>
+
+    <div class="clock-controls" role="toolbar" aria-label="Simulation clock controls">
+      <button type="button" id="btn-play" class="ctrl-btn ctrl-primary" aria-label="Play or pause simulation">
+        <svg class="icon-play" width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.5l9 5.5-9 5.5V2.5z"/></svg>
+        <svg class="icon-pause" width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3.5" y="2.5" width="3.2" height="11" rx="0.8"/><rect x="9.3" y="2.5" width="3.2" height="11" rx="0.8"/></svg>
+        <span data-label>Pause</span>
+      </button>
+      <button type="button" id="btn-step" class="ctrl-btn" aria-label="Step one micro-cycle">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 2.5l8 5.5-8 5.5V2.5z"/><rect x="11.5" y="2.5" width="2" height="11" rx="0.5"/></svg>
+        <span>Step</span>
+      </button>
+      <button type="button" id="btn-reset" class="ctrl-btn" aria-label="Replay current workload">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.6-3.7L3 6"/><path d="M3 2.5V6h3.5"/></svg>
+        <span>Replay</span>
+      </button>
+
+      <div class="speed-control">
+        <label for="speed-slider" class="speed-label">Speed</label>
+        <input type="range" id="speed-slider" min="0.25" max="4" step="0.25" value="1" aria-valuetext="1x clock speed" />
+        <span id="speed-readout" class="speed-readout">1.0×</span>
+      </div>
+
+      <button type="button" id="btn-audio" class="ctrl-btn ctrl-icon" aria-pressed="false" aria-label="Toggle subtle clock tick sound" title="Toggle sound">
+        <svg class="icon-muted" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6H5l3.5-3v10L5 10H2.5V6z"/><path d="M11 6l3 4M14 6l-3 4"/></svg>
+        <svg class="icon-sound" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6H5l3.5-3v10L5 10H2.5V6z"/><path d="M11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.8a6 6 0 0 1 0 8.4"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="workbench" class="workbench">
+    <h1 class="visually-hidden" tabindex="-1">SiliconPath Interactive Processor Simulator</h1>
+
+    <!-- Left Rail: Context-Switched per Architecture -->
+    <aside class="left-rail" aria-label="Workloads and execution trace">
+      <!-- CPU Context: Calculator + Program Memory + Macro Ops -->
+      <div id="left-cpu" class="rail-context">
+        <section id="calculator-mount" class="panel calc-panel"></section>
+
+        <section class="panel program-panel" aria-labelledby="program-heading">
+          <div class="panel-header">
+            <h2 id="program-heading" class="panel-title">Program memory</h2>
+            <div class="width-switch" role="radiogroup" aria-label="ALU bit width">
+              <button type="button" role="radio" aria-checked="true" data-width="8" class="width-opt">8-bit</button>
+              <button type="button" role="radio" aria-checked="false" data-width="16" class="width-opt">16-bit</button>
+            </div>
+          </div>
+
+          <div class="macro-section" aria-label="CPU macro workloads">
+            <span class="macro-label">Macro ops</span>
+            <div id="cpu-macro-list" class="macro-pills" role="group" aria-label="Run big-picture CPU workload"></div>
+          </div>
+
+          <ol id="program-list" class="program-list" aria-live="polite">
+            <li class="program-empty">Run any calculation or macro op to inspect instructions.</li>
+          </ol>
+        </section>
+      </div>
+
+      <!-- Accelerator Context (GPU / NPU / TPU): Workload Launcher + Summary + Stage Trace -->
+      <div id="left-accel" class="rail-context" hidden>
+        <section class="panel workload-panel" aria-labelledby="accel-heading">
+          <div class="panel-header">
+            <h2 id="accel-heading" class="panel-title">GPU Workloads</h2>
+            <span id="accel-spec-badge" class="spec-badge">4 SIMD · 32 Lanes</span>
+          </div>
+
+          <div id="workload-list" class="workload-list" role="group" aria-label="Select processor workload"></div>
+
+          <div class="workload-summary-box">
+            <p id="workload-summary" class="workload-summary"></p>
+            <dl id="workload-metrics" class="workload-metrics"></dl>
+          </div>
+        </section>
+
+        <section class="panel trace-panel" aria-labelledby="trace-heading">
+          <div class="panel-header">
+            <h2 id="trace-heading" class="panel-title">Stage trace</h2>
+            <span id="trace-step-count" class="trace-count">0 steps</span>
+          </div>
+          <ol id="trace-list" class="trace-list" aria-live="polite"></ol>
+        </section>
+      </div>
+    </aside>
+
+    <!-- Right Stage: Shared Canvas Viewport + Footer Controls -->
+    <section class="stage-column" aria-label="Processor architecture visualizer">
+      <div class="stage-viewport">
+        <!-- CPU Panel -->
+        <div role="tabpanel" id="panel-cpu" aria-labelledby="tab-cpu" class="arch-panel">
+          <div class="canvas-stage">
+            <canvas id="cpu-canvas" aria-label="Interactive CPU schematic diagram showing electrical pathways between Clock, Program Counter, Control Unit, Registers, ALU, Status Flags, and L1 Memory. Click any component to inspect its role."></canvas>
+            <canvas id="silicon-canvas" hidden aria-label="Interactive real silicon CPU die visualizer showing branching electric lightning pathways across transistor regions on every clock cycle. Click any region to inspect its role."></canvas>
+
+            <div class="stage-overlay-bar">
+              <div class="view-switch" role="radiogroup" aria-label="CPU visualizer view mode">
+                <button type="button" role="radio" aria-checked="true" data-view="schematic" class="view-opt">Schematic</button>
+                <button type="button" role="radio" aria-checked="false" data-view="silicon" class="view-opt">Silicon Die</button>
+              </div>
+              <button type="button" id="btn-labels" class="labels-toggle" aria-pressed="true" hidden>Labels</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- GPU Panel -->
+        <div role="tabpanel" id="panel-gpu" aria-labelledby="tab-gpu" class="arch-panel" hidden>
+          <div class="canvas-stage">
+            <canvas id="gpu-canvas" aria-label="Interactive GPU SIMT parallel visualizer showing warp scheduling, 4 SIMD execution blocks with 32 ALU lanes, shared L1 SRAM, and HBM memory pathways. Click any component to inspect its role."></canvas>
+            <div class="stage-overlay-bar stage-overlay-accel">
+              <div class="stage-chip" id="gpu-stage-chip">
+                <span class="stage-chip-arch">GPU</span>
+                <span class="stage-chip-sep" aria-hidden="true">·</span>
+                <span class="stage-chip-title" data-chip-title>Pixel Shader</span>
+                <span class="stage-chip-op" data-chip-op></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- NPU Panel -->
+        <div role="tabpanel" id="panel-npu" aria-labelledby="tab-npu" class="arch-panel" hidden>
+          <div class="canvas-stage">
+            <canvas id="npu-canvas" aria-label="Interactive NPU visualizer showing DMA engine, weight and activation SRAM scratchpads, 4x4 quantized MAC tile array, and vector post-process unit. Click any component to inspect its role."></canvas>
+            <div class="stage-overlay-bar stage-overlay-accel">
+              <div class="stage-chip" id="npu-stage-chip">
+                <span class="stage-chip-arch">NPU</span>
+                <span class="stage-chip-sep" aria-hidden="true">·</span>
+                <span class="stage-chip-title" data-chip-title>Conv2D Layer</span>
+                <span class="stage-chip-op" data-chip-op></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TPU Panel -->
+        <div role="tabpanel" id="panel-tpu" aria-labelledby="tab-tpu" class="arch-panel" hidden>
+          <div class="canvas-stage">
+            <canvas id="tpu-canvas" aria-label="Interactive TPU systolic array visualizer showing Weight FIFO, Unified Buffer, 8x8 MXU diagonal wavefronts, accumulator banks, and activation unit. Click any component to inspect its role."></canvas>
+            <div class="stage-overlay-bar stage-overlay-accel">
+              <div class="stage-chip" id="tpu-stage-chip">
+                <span class="stage-chip-arch">TPU</span>
+                <span class="stage-chip-sep" aria-hidden="true">·</span>
+                <span class="stage-chip-title" data-chip-title>MatMul 128×128</span>
+                <span class="stage-chip-op" data-chip-op></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Shared Unit Inspector Popover -->
+        <div id="unit-popover" class="unit-popover" hidden>
+          <div class="unit-popover-head">
+            <div>
+              <span id="unit-name" class="unit-name">ALU</span>
+              <span id="unit-role" class="unit-role">Compute core</span>
+            </div>
+            <button type="button" id="unit-close" class="unit-close" aria-label="Close inspector">×</button>
+          </div>
+          <p id="unit-desc" class="unit-desc"></p>
+        </div>
+      </div>
+
+      <!-- Shared Bottom Stage Footer -->
+      <div class="stage-footer">
+        <div class="phase-strip" aria-label="Instruction execution phase">
+          <div class="phase-track" id="phase-track">
+            <span class="phase-node" data-phase="FETCH">Fetch</span>
+            <span class="phase-node" data-phase="DECODE">Decode</span>
+            <span class="phase-node" data-phase="EXECUTE">Execute</span>
+            <span class="phase-node" data-phase="MEMORY">Memory</span>
+            <span class="phase-node" data-phase="WRITEBACK">Writeback</span>
+          </div>
+          <span class="cycle-counter" id="cycle-counter">Cycle 0 / 0</span>
+        </div>
+
+        <div class="narration-row">
+          <p id="narration-text" class="narration-text" aria-live="polite">
+            Enter a calculation on the left or pick an example to trace the silicon pathways.
+          </p>
+          <div class="signal-legend" role="group" aria-label="Filter signal pathways">
+            <button type="button" class="legend-item" data-signal="addr" aria-pressed="false">
+              <span class="swatch swatch-addr"></span>Address
+            </button>
+            <button type="button" class="legend-item" data-signal="data" aria-pressed="false">
+              <span class="swatch swatch-data"></span>Data
+            </button>
+            <button type="button" class="legend-item" data-signal="ctrl" aria-pressed="false">
+              <span class="swatch swatch-ctrl"></span>Control
+            </button>
+            <button type="button" class="legend-item" data-signal="wb" aria-pressed="false">
+              <span class="swatch swatch-wb"></span>Result
+            </button>
+            <button type="button" class="legend-item" data-signal="clk" aria-pressed="false">
+              <span class="swatch swatch-clk"></span>Clock
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
